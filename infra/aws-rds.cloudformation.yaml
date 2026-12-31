@@ -1,0 +1,38 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "Ubicated™ Social — Independent AWS RDS PostgreSQL (Backend-of-Backends Tier 2)"
+Parameters:
+  DBName:
+    Type: String
+    Default: ubicated_social_aws
+  DBUsername:
+    Type: String
+    Default: ubicated_social_admin
+  DBPassword:
+    Type: String
+    NoEcho: true
+    MinLength: 12
+Resources:
+  RdsSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow TLS PostgreSQL access
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 5432, ToPort: 5432, CidrIp: 0.0.0.0/0 }
+  RdsInstance:
+    Type: AWS::RDS::DBInstance
+    Properties:
+      DBInstanceIdentifier: ubicated-social-aws-db
+      DBName: !Ref DBName
+      Engine: postgres
+      DBInstanceClass: db.t4g.micro
+      AllocatedStorage: "20"
+      StorageType: gp3
+      StorageEncrypted: true
+      MasterUsername: !Ref DBUsername
+      MasterUserPassword: !Ref DBPassword
+      PubliclyAccessible: true
+      BackupRetentionPeriod: 7
+      VPCSecurityGroups: [!GetAtt RdsSg.GroupId]
+Outputs:
+  AwsDatabaseUrl:
+    Value: !Sub "postgresql://${DBUsername}:${DBPassword}@${RdsInstance.Endpoint.Address}:${RdsInstance.Endpoint.Port}/${DBName}?sslmode=require"
